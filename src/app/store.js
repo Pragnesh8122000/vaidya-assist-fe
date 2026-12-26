@@ -1,8 +1,9 @@
-import { configureStore } from '@reduxjs/toolkit';
+import { combineReducers, configureStore } from '@reduxjs/toolkit';
 import authReducer from '../features/authSlice';
 import uiReducer from '../features/uiSlice';
 import agentChatReducer from '../features/agentChatSlice';
 import doctorsReducer from '../features/doctorsSlice';
+import { createStaleReplyFilter, withSessionReset } from './sessionReset';
 
 /**
  * Root Redux store. Slices:
@@ -23,14 +24,18 @@ import doctorsReducer from '../features/doctorsSlice';
  * @property {import('../features/agentChatSlice').AgentChatState} agentChat
  * @property {import('../features/doctorsSlice').DoctorsState} doctors
  */
-const store = configureStore({
-  reducer: {
-    auth: authReducer,
-    ui: uiReducer,
-    agentChat: agentChatReducer,
-    doctors: doctorsReducer,
-  },
-  middleware: (getDefaultMiddleware) => getDefaultMiddleware({ serializableCheck: false }),
+const rootReducer = withSessionReset(combineReducers({
+  auth: authReducer,
+  ui: uiReducer,
+  agentChat: agentChatReducer,
+  doctors: doctorsReducer,
+}));
+
+export const makeStore = (preloadedState) => configureStore({
+  reducer: rootReducer,
+  preloadedState,
+  middleware: (getDefaultMiddleware) => getDefaultMiddleware({ serializableCheck: false })
+    .concat(createStaleReplyFilter()),
 });
 
-export default store;
+export default makeStore();
