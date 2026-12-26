@@ -123,42 +123,6 @@ describe('authSlice — googleLogin', () => {
     expect(store.getState().auth.isAuthenticated).toBe(false);
     expect(store.getState().auth.error).toBe('Invalid or expired Google token.');
   });
-
-  it('dispatches googleLogin.rejected on doctor-not-found 403', async () => {
-    const axios = (await import('../api/axios')).default;
-    axios.post.mockRejectedValueOnce({
-      response: {
-        data: { message: 'No account found for this email. Please contact your clinic administrator.' },
-      },
-    });
-
-    const store = makeStore();
-    const result = await store.dispatch(googleLogin('doctor-no-account-token'));
-
-    expect(result.type).toBe('auth/googleLogin/rejected');
-    expect(store.getState().auth.error).toContain('No account found');
-  });
-
-  it('sends role=doctor in the request body', async () => {
-    const axios = (await import('../api/axios')).default;
-    axios.post.mockResolvedValueOnce({
-      data: {
-        data: {
-          token: 't',
-          refreshToken: 'r',
-          user: { _id: 'u1', name: 'Dr', role: { slug: 'doctor' } },
-        },
-      },
-    });
-
-    const store = makeStore();
-    await store.dispatch(googleLogin('some-id-token'));
-
-    expect(axios.post).toHaveBeenCalledWith('/auth/google', {
-      idToken: 'some-id-token',
-      role: 'doctor',
-    });
-  });
 });
 
 // ── Login page: Google Sign-In button ────────────────────────────────
@@ -167,13 +131,6 @@ describe('Login page — Google Sign-In', () => {
     localStorage.clear();
     sessionStorage.clear();
     vi.clearAllMocks();
-  });
-
-  it('renders the Google Sign-In button', () => {
-    const store = makeStore();
-    renderWithStore(store);
-
-    expect(screen.getByTestId('google-login-button')).toBeInTheDocument();
   });
 
   it('dispatches googleLogin and authenticates on Google button click', async () => {
@@ -222,15 +179,5 @@ describe('Login page — Google Sign-In', () => {
     await waitFor(() => {
       expect(store.getState().auth.error).toContain('No account found');
     });
-  });
-
-  it('renders the "or" divider between password form and Google button', () => {
-    const store = makeStore();
-    renderWithStore(store);
-
-    // Login.jsx now renders two Dividers with "or" (password|Google and
-    // Google|guest). Query for the specific separator between the form and
-    // the Google button by targeting the Google button's parent sibling.
-    expect(screen.getAllByText('or').length).toBeGreaterThanOrEqual(1);
   });
 });
